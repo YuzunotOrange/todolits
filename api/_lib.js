@@ -56,21 +56,38 @@ function requireCloudStore() {
 }
 
 async function requestJson(url, options = {}) {
-  const response = await fetch(url, {
-    method: options.method || "GET",
-    headers: {
-      ...(options.headers || {}),
-      ...(options.body ? { "Content-Type": "application/json" } : {})
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const body = options.body ? JSON.stringify(options.body) : "";
+    const request = require("https").request({
+      hostname: parsed.hostname,
+      path: `${parsed.pathname}${parsed.search}`,
+      method: options.method || "GET",
+      headers: {
+        ...(options.headers || {}),
+        ...(body ? {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body)
+        } : {})
+      }
+    }, (response) => {
+      let payload = "";
+      response.on("data", (chunk) => {
+        payload += chunk;
+      });
+      response.on("end", () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error(`HTTP ${response.statusCode}: ${payload}`));
+          return;
+        }
+        resolve(payload ? JSON.parse(payload) : null);
+      });
+    });
+
+    request.on("error", reject);
+    if (body) request.write(body);
+    request.end();
   });
-
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${text}`);
-  }
-
-  return text ? JSON.parse(text) : null;
 }
 
 function supabaseHeaders() {
