@@ -80,9 +80,15 @@ function supabaseHeaders() {
   };
 }
 
+function supabaseRestBase() {
+  return supabaseUrl
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/, "");
+}
+
 async function readCloudRow(id) {
   requireCloudStore();
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   const rows = await requestJson(`${base}/rest/v1/todone_state?id=eq.${encodeURIComponent(id)}&select=state`, {
     headers: supabaseHeaders()
   });
@@ -91,7 +97,7 @@ async function readCloudRow(id) {
 
 async function writeCloudRow(id, state) {
   requireCloudStore();
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   await requestJson(`${base}/rest/v1/todone_state?on_conflict=id`, {
     method: "POST",
     headers: {

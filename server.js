@@ -129,8 +129,14 @@ function hasCloudStore() {
   return Boolean(supabaseUrl && supabaseServiceRoleKey);
 }
 
+function supabaseRestBase() {
+  return supabaseUrl
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/, "");
+}
+
 async function readCloudState() {
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   const rows = await requestJson(`${base}/rest/v1/todone_state?id=eq.default&select=state`, {
     headers: {
       apikey: supabaseServiceRoleKey,
@@ -141,7 +147,7 @@ async function readCloudState() {
 }
 
 async function readCloudConfig() {
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   const rows = await requestJson(`${base}/rest/v1/todone_state?id=eq.config&select=state`, {
     headers: {
       apikey: supabaseServiceRoleKey,
@@ -164,7 +170,7 @@ async function readCloudConfig() {
 }
 
 async function writeCloudState(state) {
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   const nextState = normalizeState(state);
   await requestJson(`${base}/rest/v1/todone_state?on_conflict=id`, {
     method: "POST",
@@ -183,7 +189,7 @@ async function writeCloudState(state) {
 }
 
 async function writeCloudConfig(config) {
-  const base = supabaseUrl.replace(/\/$/, "");
+  const base = supabaseRestBase();
   await requestJson(`${base}/rest/v1/todone_state?on_conflict=id`, {
     method: "POST",
     headers: {
