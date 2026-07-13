@@ -1,0 +1,1654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TO DONE - Ledger Archive</title>
+  <style>
+    :root {
+      --ink: #171310;
+      --muted: #6c625d;
+      --paper: #fffdf9;
+      --paper-deep: #f1ece7;
+      --line: #d8cdc5;
+      --dark: #2b2520;
+      --danger: #9a1118;
+      --approved: #b52523;
+      --shadow: 0 22px 60px rgba(30, 24, 19, 0.16);
+      color-scheme: light;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.78)),
+        repeating-linear-gradient(90deg, transparent 0 34px, rgba(0, 0, 0, 0.03) 35px 36px),
+        repeating-linear-gradient(0deg, #f9f5ef 0 31px, #eee6de 32px 33px);
+      letter-spacing: 0;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 84px 18px 92px;
+    }
+
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 20;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(16px, 4vw, 40px);
+      background: rgba(255, 253, 249, 0.88);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 24px;
+    }
+
+    .mark {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--line);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      font-size: 20px;
+    }
+
+    .icon-btn:hover,
+    .nav-btn:hover {
+      background: rgba(43, 37, 32, 0.07);
+      border-color: var(--line);
+    }
+
+    .shell {
+      width: min(1060px, 100%);
+      margin: 0 auto;
+    }
+
+    .screen {
+      display: none;
+      animation: enter 180ms ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .paper,
+    .receipt,
+    .file {
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.6), transparent 42%),
+        radial-gradient(circle at 20% 10%, rgba(0, 0, 0, 0.035), transparent 1px),
+        radial-gradient(circle at 70% 70%, rgba(0, 0, 0, 0.03), transparent 1px),
+        var(--paper);
+      background-size: auto, 9px 9px, 13px 13px, auto;
+      border: 1px solid rgba(23, 19, 16, 0.14);
+      box-shadow: var(--shadow);
+    }
+
+    .paper {
+      padding: clamp(24px, 5vw, 52px);
+      transform-style: preserve-3d;
+      transition: transform 180ms ease-out;
+    }
+
+    .receipt {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 28px clamp(20px, 5vw, 36px);
+    }
+
+    .file {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: clamp(24px, 5vw, 42px);
+      overflow: hidden;
+    }
+
+    .receipt::before,
+    .receipt::after,
+    .paper::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background:
+        linear-gradient(45deg, transparent 33.333%, var(--paper) 33.333% 66.666%, transparent 66.666%),
+        linear-gradient(-45deg, transparent 33.333%, var(--paper) 33.333% 66.666%, transparent 66.666%);
+      background-size: 18px 28px;
+      pointer-events: none;
+    }
+
+    .receipt::before {
+      top: -13px;
+    }
+
+    .receipt::after,
+    .paper::after {
+      bottom: -13px;
+      transform: rotate(180deg);
+    }
+
+    .login-wrap {
+      min-height: calc(100vh - 180px);
+      display: grid;
+      place-items: center;
+    }
+
+    .desk {
+      position: absolute;
+      inset: 8% 4% auto auto;
+      width: min(340px, 55vw);
+      height: min(340px, 55vw);
+      opacity: 0.08;
+      background:
+        linear-gradient(90deg, transparent 0 47%, var(--ink) 47% 53%, transparent 53%),
+        linear-gradient(0deg, transparent 0 47%, var(--ink) 47% 53%, transparent 53%);
+      transform: rotate(-9deg);
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: clamp(28px, 6vw, 48px);
+      line-height: 1;
+    }
+
+    h2 {
+      margin-bottom: 22px;
+      font-size: clamp(24px, 5vw, 36px);
+      line-height: 1.1;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    .subtle {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin: 28px 0;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 0;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px dotted var(--muted);
+      outline: 0;
+      font-size: 17px;
+    }
+
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 12px 24px;
+      color: var(--ink);
+      background: transparent;
+      border: 4px double var(--ink);
+      box-shadow: 4px 4px 0 rgba(23, 19, 16, 0.12);
+      font-weight: 700;
+      text-transform: uppercase;
+      transform: rotate(-1deg);
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+    }
+
+    .stamp:hover {
+      box-shadow: 1px 1px 0 rgba(23, 19, 16, 0.18);
+      transform: translate(2px, 2px) rotate(-1deg);
+    }
+
+    .stamp.full {
+      width: 100%;
+    }
+
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(22px, 5vw, 46px);
+    }
+
+    .ledger-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 22px;
+      margin-bottom: 28px;
+      border-bottom: 4px solid var(--ink);
+    }
+
+    .serial {
+      min-width: 128px;
+      padding: 8px 10px;
+      color: #fff;
+      background: var(--ink);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .era {
+      padding: 8px 10px;
+      margin-bottom: 18px;
+      color: #fff;
+      background: var(--ink);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .era.outline {
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--ink);
+    }
+
+    .entry {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px dotted var(--muted);
+    }
+
+    .year {
+      font-weight: 700;
+      font-size: 22px;
+    }
+
+    .entry p,
+    .metric p {
+      margin-bottom: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .ledger-editable {
+      border-radius: 2px;
+      outline: 1px dotted transparent;
+      outline-offset: 4px;
+      transition: background 120ms ease, outline-color 120ms ease;
+    }
+
+    .ledger-editable:hover,
+    .ledger-editable:focus {
+      background: rgba(43, 37, 32, 0.05);
+      outline-color: var(--muted);
+    }
+
+    .profile-editable {
+      border-radius: 2px;
+      outline: 1px dotted transparent;
+      outline-offset: 4px;
+      transition: background 120ms ease, outline-color 120ms ease;
+    }
+
+    .profile-editable:hover,
+    .profile-editable:focus {
+      background: rgba(43, 37, 32, 0.05);
+      outline-color: var(--muted);
+    }
+
+    .logbook {
+      display: grid;
+      gap: 12px;
+      margin: 26px 0;
+    }
+
+    .log-row,
+    .metric {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .dots {
+      flex: 1;
+      min-width: 30px;
+      border-bottom: 1px dotted var(--muted);
+      transform: translateY(-5px);
+    }
+
+    .approved {
+      display: inline-flex;
+      padding: 5px 14px;
+      color: var(--approved);
+      border: 3px solid var(--approved);
+      font-weight: 700;
+      transform: rotate(-10deg);
+      mix-blend-mode: multiply;
+    }
+
+    .random-approval {
+      position: absolute;
+      z-index: 4;
+      display: inline-flex;
+      padding: 6px 16px;
+      color: var(--approved);
+      background: rgba(255, 253, 249, 0.08);
+      border: 4px double var(--approved);
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      opacity: 0.9;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      box-shadow: inset 0 0 2px rgba(181, 37, 35, 0.3);
+      animation: stamp-hit 140ms ease-out;
+    }
+
+    @keyframes stamp-hit {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.35) rotate(var(--stamp-rotation));
+      }
+      to {
+        opacity: 0.9;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--stamp-rotation));
+      }
+    }
+
+    .todo-receipt {
+      display: grid;
+      gap: 0;
+      margin: 18px 0 26px;
+      border-top: 2px dotted var(--muted);
+      border-bottom: 2px dotted var(--muted);
+    }
+
+    .todo-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 72px 1fr 42px;
+      gap: 12px;
+      align-items: center;
+      min-height: 58px;
+      padding: 10px 0;
+      border-bottom: 1px dotted var(--line);
+    }
+
+    .todo-item:last-child {
+      border-bottom: 0;
+    }
+
+    .todo-item::after {
+      content: "";
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      top: 50%;
+      height: 3px;
+      background: var(--ink);
+      transform: rotate(-6deg) scaleX(0);
+      transform-origin: left center;
+      opacity: 0;
+      transition: transform 160ms ease, opacity 160ms ease;
+      pointer-events: none;
+    }
+
+    .todo-item.done::after {
+      opacity: 0.72;
+      transform: rotate(-6deg) scaleX(1);
+    }
+
+    .todo-time {
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .todo-copy {
+      min-width: 0;
+    }
+
+    .todo-copy strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 15px;
+      text-transform: uppercase;
+    }
+
+    .todo-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .todo-check {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 2px solid var(--ink);
+      font-weight: 700;
+    }
+
+    .todo-item.done .todo-check {
+      color: #fff;
+      background: var(--ink);
+    }
+
+    .todo-item.done .todo-copy,
+    .todo-item.done .todo-time {
+      opacity: 0.54;
+    }
+
+    .day-strip {
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
+      gap: 8px;
+      align-items: center;
+      margin: 16px 0 10px;
+    }
+
+    .day-shift {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 2px solid var(--ink);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .day-label {
+      min-width: 0;
+      padding: 10px 12px;
+      border-top: 1px dotted var(--muted);
+      border-bottom: 1px dotted var(--muted);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .todo-add {
+      display: grid;
+      grid-template-columns: 82px 1fr 42px;
+      gap: 8px;
+      margin: 14px 0 22px;
+    }
+
+    .todo-add input {
+      min-width: 0;
+      padding: 10px 8px;
+      color: var(--ink);
+      background: transparent;
+      border: 1px dotted var(--muted);
+      outline: 0;
+    }
+
+    .todo-add .todo-detail-field {
+      grid-column: 1 / -1;
+    }
+
+    .todo-add button {
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .receipt.printing .todo-item {
+      animation: print-line 360ms ease-out both;
+      animation-delay: calc(var(--print-index) * 110ms);
+    }
+
+    .receipt.printing .todo-receipt {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .receipt.printing .todo-receipt::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 3;
+      height: 16px;
+      background: linear-gradient(rgba(23, 19, 16, 0.18), transparent);
+      animation: print-head 850ms ease-out both;
+      pointer-events: none;
+    }
+
+    @keyframes print-line {
+      from {
+        opacity: 0;
+        transform: translateY(-14px);
+        filter: blur(1px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes print-head {
+      from {
+        transform: translateY(0);
+      }
+      to {
+        transform: translateY(240px);
+        opacity: 0;
+      }
+    }
+
+    .barcode {
+      height: 38px;
+      margin-top: 28px;
+      background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 6px, var(--ink) 6px 8px, transparent 8px 14px);
+      opacity: 0.72;
+    }
+
+    .profile-row {
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      gap: 28px;
+      align-items: start;
+      margin: 30px 0;
+    }
+
+    .portrait {
+      width: 132px;
+      aspect-ratio: 1;
+      border: 4px solid var(--ink);
+      border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 34%, #faf7f2 0 13%, transparent 14%),
+        radial-gradient(circle at 50% 42%, #1b1714 0 21%, transparent 22%),
+        linear-gradient(110deg, transparent 0 42%, rgba(255, 255, 255, 0.25) 42% 45%, transparent 45%),
+        repeating-linear-gradient(0deg, #1b1714 0 2px, #f9f5ef 2px 4px);
+      filter: contrast(1.35) grayscale(1);
+    }
+
+    .line-item {
+      padding: 9px 0;
+      border-bottom: 1px dotted var(--muted);
+    }
+
+    .line-item span {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .line-item strong {
+      font-size: clamp(18px, 4vw, 25px);
+    }
+
+    .summary {
+      padding: 18px;
+      margin: 28px 0;
+      background: var(--paper-deep);
+      border-left: 4px solid var(--ink);
+    }
+
+    .danger {
+      color: var(--danger);
+    }
+
+    .settings {
+      display: grid;
+      gap: 0;
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .settings button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .settings button:last-child {
+      border-bottom: 0;
+    }
+
+    .security-panel {
+      display: none;
+      gap: 10px;
+      padding: 16px;
+      border: 1px dotted var(--muted);
+      border-top: 0;
+      background: rgba(255, 253, 249, 0.72);
+    }
+
+    .security-panel.open {
+      display: grid;
+    }
+
+    .security-panel input {
+      width: 100%;
+      padding: 10px 8px;
+      color: var(--ink);
+      background: transparent;
+      border: 1px dotted var(--muted);
+      outline: 0;
+    }
+
+    .security-panel .stamp {
+      min-height: 42px;
+      justify-self: start;
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 30;
+      width: min(520px, calc(100% - 28px));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 6px;
+      background: rgba(255, 253, 249, 0.9);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 36px rgba(23, 19, 16, 0.12);
+      transform: translateX(-50%);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-btn {
+      min-width: 0;
+      min-height: 48px;
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      padding: 5px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      top: 78px;
+      left: 50%;
+      z-index: 40;
+      width: min(360px, calc(100% - 32px));
+      padding: 12px 14px;
+      color: #fff;
+      background: var(--ink);
+      box-shadow: 0 10px 30px rgba(23, 19, 16, 0.18);
+      text-align: center;
+      transform: translate(-50%, -16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding-top: 78px;
+      }
+
+      .topbar {
+        height: 58px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .ledger-grid,
+      .profile-row {
+        grid-template-columns: 1fr;
+      }
+
+      .portrait {
+        margin: 0 auto;
+      }
+
+      .ledger-title {
+        display: block;
+      }
+
+      .serial {
+        display: inline-block;
+        margin-top: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">✓</span>
+      <span>TO DONE</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" type="button" aria-label="Create receipt" data-view="receipt">＋</button>
+      <button class="icon-btn" type="button" aria-label="Open profile" data-view="profile">☰</button>
+    </div>
+  </header>
+
+  <main class="app">
+    <div class="shell">
+      <section class="screen active" id="login" aria-labelledby="login-title">
+        <div class="login-wrap">
+          <div class="desk" aria-hidden="true"></div>
+          <form class="receipt" id="login-form">
+            <p class="kicker">Restricted access</p>
+            <h1 id="login-title">TO DONE</h1>
+            <p class="subtle">Ledger archive for completed work, future intent, and daily proof. Stamp in to continue.</p>
+
+            <div class="field">
+              <label for="registry">Registry ID</label>
+              <input id="registry" name="registry" autocomplete="username" placeholder="Enter Registry ID">
+            </div>
+
+            <div class="field">
+              <label for="passcode">Passcode</label>
+              <input id="passcode" name="passcode" type="password" autocomplete="current-password" placeholder="••••••••">
+            </div>
+
+            <button class="stamp full" type="submit">Authorize</button>
+            <p class="kicker" style="margin-top: 24px; text-align: center;">REC-000 / END OF FORM</p>
+          </form>
+        </div>
+      </section>
+
+      <section class="screen" id="archive" aria-labelledby="archive-title">
+        <article class="paper" id="ledger-paper">
+          <div class="ledger-title">
+            <div>
+              <p class="kicker">Department of Personal Momentum</p>
+              <h2 id="archive-title">LEDGER ARCHIVE</h2>
+              <p class="subtle">A three-year operating record: what became real, what is under review, and what deserves a clean next action.</p>
+            </div>
+            <div class="serial">ID: 88-4021</div>
+          </div>
+
+          <div class="ledger-grid">
+            <div>
+              <div class="era">Filed History</div>
+              <div class="entry">
+                <div class="year ledger-editable" contenteditable="plaintext-only" data-ledger-field="history-1-year">2024</div>
+                <p class="ledger-editable" contenteditable="plaintext-only" data-ledger-field="history-1-copy">Built the base rhythm: weekly reviews, small experiments, and a visible trail of finished decisions.</p>
+              </div>
+              <div class="entry">
+                <div class="year ledger-editable" contenteditable="plaintext-only" data-ledger-field="history-2-year">2025</div>
+                <p class="ledger-editable" contenteditable="plaintext-only" data-ledger-field="history-2-copy">Converted scattered effort into durable systems, reusable templates, and sharper operating constraints.</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="era outline">Forward Orders</div>
+              <div class="entry">
+                <div class="year ledger-editable" contenteditable="plaintext-only" data-ledger-field="future-1-year">2026</div>
+                <p class="ledger-editable" contenteditable="plaintext-only" data-ledger-field="future-1-copy">Ship proof every day. Keep records light, precise, and impossible to ignore.</p>
+              </div>
+              <div class="entry">
+                <div class="year ledger-editable" contenteditable="plaintext-only" data-ledger-field="future-2-year">2027</div>
+                <p class="ledger-editable" contenteditable="plaintext-only" data-ledger-field="future-2-copy">Turn the archive into compounding leverage: fewer promises, stronger receipts.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary">
+            <h3>Current Directive</h3>
+            <div class="log-row">
+              <strong>Next stamp</strong>
+              <span class="dots"></span>
+              <span>Today</span>
+            </div>
+            <p class="subtle" style="margin-top: 12px;">A finished task is entered as evidence. An unfinished task is rewritten until it has a visible first move.</p>
+          </div>
+
+          <button class="stamp" type="button" data-view="receipt">File daily receipt</button>
+        </article>
+      </section>
+
+      <section class="screen" id="receipt" aria-labelledby="receipt-title">
+        <article class="receipt" id="daily-receipt">
+          <p class="kicker">Daily todo receipt</p>
+          <h2 id="receipt-title">TODAY'S RECEIPT</h2>
+
+          <div class="day-strip" aria-label="Move between days">
+            <button class="day-shift" type="button" id="prev-day" aria-label="Previous day">‹</button>
+            <div class="day-label" id="day-label">Today</div>
+            <button class="day-shift" type="button" id="next-day" aria-label="Next day">›</button>
+          </div>
+
+          <div class="logbook">
+            <div class="log-row">
+              <span>Date</span>
+              <span class="dots"></span>
+              <strong id="today"></strong>
+            </div>
+            <div class="log-row">
+              <span>Operator</span>
+              <span class="dots"></span>
+              <strong data-profile-field="name">Arthur J. Sterling</strong>
+            </div>
+            <div class="log-row">
+              <span>Status</span>
+              <span class="dots"></span>
+              <strong id="todo-status">0/5 Done</strong>
+            </div>
+          </div>
+
+          <h3>ToDo List</h3>
+          <div class="todo-receipt" id="todo-list" aria-label="Daily todo list">
+            <div class="todo-item">
+              <time class="todo-time" datetime="09:00">09:00</time>
+              <div class="todo-copy">
+                <strong>Morning review</strong>
+                <span>Decide the first finished receipt.</span>
+              </div>
+              <button class="todo-check" type="button" aria-label="Complete Morning review">✓</button>
+            </div>
+            <div class="todo-item">
+              <time class="todo-time" datetime="10:30">10:30</time>
+              <div class="todo-copy">
+                <strong>Deep work block</strong>
+                <span>Protect one focused output window.</span>
+              </div>
+              <button class="todo-check" type="button" aria-label="Complete Deep work block">✓</button>
+            </div>
+            <div class="todo-item">
+              <time class="todo-time" datetime="13:00">13:00</time>
+              <div class="todo-copy">
+                <strong>Send update</strong>
+                <span>Leave a clear trail for the next person.</span>
+              </div>
+              <button class="todo-check" type="button" aria-label="Complete Send update">✓</button>
+            </div>
+            <div class="todo-item">
+              <time class="todo-time" datetime="15:30">15:30</time>
+              <div class="todo-copy">
+                <strong>Archive loose ends</strong>
+                <span>Close, schedule, or delete each open loop.</span>
+              </div>
+              <button class="todo-check" type="button" aria-label="Complete Archive loose ends">✓</button>
+            </div>
+            <div class="todo-item">
+              <time class="todo-time" datetime="17:45">17:45</time>
+              <div class="todo-copy">
+                <strong>Stamp the day</strong>
+                <span>Write what actually got finished.</span>
+              </div>
+              <button class="todo-check" type="button" aria-label="Complete Stamp the day">✓</button>
+            </div>
+          </div>
+
+          <form class="todo-add" id="todo-add-form" aria-label="Add todo">
+            <input id="todo-time-input" type="time" value="09:00" aria-label="Todo time">
+            <input id="todo-title-input" type="text" placeholder="Title..." aria-label="Todo title">
+            <button type="submit" aria-label="Add todo">+</button>
+            <input class="todo-detail-field" id="todo-detail-input" type="text" placeholder="Details..." aria-label="Todo details">
+          </form>
+
+          <div class="summary">
+            <div class="metric">
+              <span>Scheduled time</span>
+              <span class="dots"></span>
+              <strong style="font-size: 28px;" id="scheduled-time">09:00-17:45</strong>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+            <span class="approved" id="receipt-stamp">PENDING</span>
+            <button class="stamp" type="button" id="stamp-receipt">Record</button>
+          </div>
+          <div class="barcode" aria-hidden="true"></div>
+        </article>
+      </section>
+
+      <section class="screen" id="profile" aria-labelledby="profile-title">
+        <article class="file">
+          <div class="ledger-title">
+            <div>
+              <p class="kicker">Confidential</p>
+              <h2 id="profile-title">PERSONNEL FILE</h2>
+            </div>
+            <div class="serial">ID: 88-4021</div>
+          </div>
+
+          <div class="profile-row">
+            <div class="portrait" role="img" aria-label="Black and white halftone profile portrait"></div>
+            <div>
+              <div class="line-item">
+                <span>Name</span>
+                <strong class="profile-editable" contenteditable="plaintext-only" data-profile-field="name">Arthur J. Sterling</strong>
+              </div>
+              <div class="line-item">
+                <span>Role</span>
+                <strong class="profile-editable" contenteditable="plaintext-only" data-profile-field="role">Senior Archivist</strong>
+              </div>
+              <div class="line-item">
+                <span>Join Date</span>
+                <strong>Oct 12, 1994</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary">
+            <h3>Service Record Summary</h3>
+            <div class="logbook">
+              <div class="metric">
+                <span>Total receipts filed</span>
+                <span class="dots"></span>
+                <strong>12,842</strong>
+              </div>
+              <div class="metric">
+                <span>Active ledger years</span>
+                <span class="dots"></span>
+                <strong>29.4</strong>
+              </div>
+              <div class="metric">
+                <span>Completion quota</span>
+                <span class="dots"></span>
+                <strong>98.2%</strong>
+              </div>
+            </div>
+          </div>
+
+          <button class="stamp" type="button" id="sign-out">Sign out</button>
+
+          <div class="settings" aria-label="System parameters">
+            <button type="button">Preferences <span>›</span></button>
+            <button type="button" id="security-toggle">Security access <span>›</span></button>
+            <form class="security-panel" id="passcode-form" aria-label="Change passcode">
+              <input id="current-passcode" type="password" placeholder="Current passcode" autocomplete="current-password">
+              <input id="next-passcode" type="password" placeholder="New passcode" autocomplete="new-password">
+              <input id="confirm-passcode" type="password" placeholder="Confirm new passcode" autocomplete="new-password">
+              <button class="stamp" type="submit">Change passcode</button>
+            </form>
+            <button class="danger" type="button">Purge records <span>!</span></button>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Primary">
+    <button class="nav-btn active" type="button" data-view="login"><span class="nav-icon">⌂</span><span>Auth</span></button>
+    <button class="nav-btn" type="button" data-view="archive"><span class="nav-icon">▤</span><span>Ledger</span></button>
+    <button class="nav-btn" type="button" data-view="receipt"><span class="nav-icon">☑</span><span>Daily</span></button>
+    <button class="nav-btn" type="button" data-view="profile"><span class="nav-icon">◎</span><span>File</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const screens = [...document.querySelectorAll(".screen")];
+    const navButtons = [...document.querySelectorAll("[data-view]")];
+    const toast = document.querySelector("#toast");
+    const today = document.querySelector("#today");
+    const paper = document.querySelector("#ledger-paper");
+    const todoList = document.querySelector("#todo-list");
+    const todoStatus = document.querySelector("#todo-status");
+    const receiptStamp = document.querySelector("#receipt-stamp");
+    const dailyReceipt = document.querySelector("#daily-receipt");
+    const dayLabel = document.querySelector("#day-label");
+    const scheduledTime = document.querySelector("#scheduled-time");
+    const todoAddForm = document.querySelector("#todo-add-form");
+    const todoTimeInput = document.querySelector("#todo-time-input");
+    const todoTitleInput = document.querySelector("#todo-title-input");
+    const todoDetailInput = document.querySelector("#todo-detail-input");
+    const passcodeForm = document.querySelector("#passcode-form");
+    const securityToggle = document.querySelector("#security-toggle");
+    const currentPasscodeInput = document.querySelector("#current-passcode");
+    const nextPasscodeInput = document.querySelector("#next-passcode");
+    const confirmPasscodeInput = document.querySelector("#confirm-passcode");
+    const storageKey = "to-done-daily-ledger-v1";
+    const ledgerStorageKey = "to-done-ledger-archive-v1";
+    const profileStorageKey = "to-done-profile-v1";
+    const stateStorageKey = "to-done-shared-state-v1";
+    const authStorageKey = "to-done-auth-token-v1";
+    const canSync = window.location.protocol !== "file:";
+    let authToken = localStorage.getItem(authStorageKey) || "";
+    let appState = {
+      daily: {},
+      archive: {},
+      profile: {
+        name: "Arthur J. Sterling",
+        role: "Senior Archivist"
+      }
+    };
+    const todayKey = toDateKey(new Date());
+    let selectedDate = new Date(`${todayKey}T00:00:00`);
+    let todoItems = [];
+    let receiptApproved = false;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function showView(id) {
+      screens.forEach((screen) => {
+        screen.classList.toggle("active", screen.id === id);
+      });
+      document.querySelectorAll(".nav-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.view === id);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    navButtons.forEach((button) => {
+      button.addEventListener("click", () => showView(button.dataset.view));
+    });
+
+    document.querySelector("#login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (canSync) {
+        const registry = document.querySelector("#registry").value.trim();
+        const passcode = document.querySelector("#passcode").value;
+        try {
+          const response = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ registry, passcode })
+          });
+          if (!response.ok) throw new Error("Login failed");
+          const result = await response.json();
+          authToken = result.token;
+          localStorage.setItem(authStorageKey, authToken);
+          await loadAppState();
+          applyLedgerEdits();
+          renderProfile();
+          renderTodos(true);
+        } catch (_error) {
+          showToast("Login failed.");
+          return;
+        }
+      }
+      showToast("Authorization stamped.");
+      showView("archive");
+    });
+
+    function readLocalState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(stateStorageKey));
+        if (saved) return saved;
+      } catch (_error) {
+        // Use split legacy keys below.
+      }
+
+      return {
+        daily: loadLocalJson(storageKey, {}),
+        archive: loadLocalJson(ledgerStorageKey, {}),
+        profile: loadLocalJson(profileStorageKey, {
+          name: "Arthur J. Sterling",
+          role: "Senior Archivist"
+        })
+      };
+    }
+
+    function writeLocalState() {
+      localStorage.setItem(stateStorageKey, JSON.stringify(appState));
+      localStorage.setItem(storageKey, JSON.stringify(appState.daily || {}));
+      localStorage.setItem(ledgerStorageKey, JSON.stringify(appState.archive || {}));
+      localStorage.setItem(profileStorageKey, JSON.stringify(appState.profile || {}));
+    }
+
+    function loadLocalJson(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+      } catch (_error) {
+        return fallback;
+      }
+    }
+
+    async function loadAppState() {
+      appState = readLocalState();
+      if (!canSync || !authToken) return;
+
+      try {
+        const response = await fetch("/api/state", {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (!response.ok) throw new Error("State request failed");
+        const remoteState = await response.json();
+        appState = {
+          daily: remoteState.daily || {},
+          archive: remoteState.archive || {},
+          profile: {
+            name: "Arthur J. Sterling",
+            role: "Senior Archivist",
+            ...(remoteState.profile || {})
+          }
+        };
+        writeLocalState();
+        showToast("Synced shared ledger.");
+      } catch (_error) {
+        showToast("Using local ledger.");
+      }
+    }
+
+    async function persistAppState(message) {
+      writeLocalState();
+      if (canSync) {
+        try {
+          await fetch("/api/state", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${authToken}`
+            },
+            body: JSON.stringify(appState)
+          });
+        } catch (_error) {
+          showToast("Saved locally. Sync unavailable.");
+          return;
+        }
+      }
+      if (message) showToast(message);
+    }
+
+    function loadArchiveEdits() {
+      return appState.archive || {};
+    }
+
+    function saveArchiveEdits(edits) {
+      appState.archive = edits;
+      persistAppState();
+    }
+
+    function setupLedgerEditing() {
+      document.querySelectorAll("[data-ledger-field]").forEach((field) => {
+        const key = field.dataset.ledgerField;
+
+        field.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            field.blur();
+          }
+        });
+
+        field.addEventListener("input", () => {
+          const nextEdits = loadArchiveEdits();
+          nextEdits[key] = field.textContent.trim();
+          saveArchiveEdits(nextEdits);
+        });
+
+        field.addEventListener("blur", () => {
+          showToast("Ledger entry saved.");
+        });
+      });
+      applyLedgerEdits();
+    }
+
+    function applyLedgerEdits() {
+      const edits = loadArchiveEdits();
+      document.querySelectorAll("[data-ledger-field]").forEach((field) => {
+        const key = field.dataset.ledgerField;
+        if (edits[key]) {
+          field.textContent = edits[key];
+        }
+      });
+    }
+
+    function renderProfile() {
+      const profile = appState.profile || {};
+      document.querySelectorAll('[data-profile-field="name"]').forEach((field) => {
+        if (field === document.activeElement) return;
+        field.textContent = profile.name || "Arthur J. Sterling";
+      });
+      document.querySelectorAll('[data-profile-field="role"]').forEach((field) => {
+        if (field === document.activeElement) return;
+        field.textContent = profile.role || "Senior Archivist";
+      });
+    }
+
+    function setupProfileEditing() {
+      renderProfile();
+      document.querySelectorAll(".profile-editable[data-profile-field]").forEach((field) => {
+        field.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            field.blur();
+          }
+        });
+
+        field.addEventListener("input", () => {
+          appState.profile = {
+            name: "Arthur J. Sterling",
+            role: "Senior Archivist",
+            ...(appState.profile || {})
+          };
+          appState.profile[field.dataset.profileField] = field.textContent.trim();
+          renderProfile();
+          persistAppState();
+        });
+
+        field.addEventListener("blur", () => {
+          showToast("Profile saved.");
+        });
+      });
+    }
+
+    function toDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatReceiptDate(date) {
+      return new Intl.DateTimeFormat("en", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit"
+      }).format(date).toUpperCase();
+    }
+
+    function loadLedger() {
+      return appState.daily || {};
+    }
+
+    function saveLedger(ledger) {
+      appState.daily = ledger;
+      persistAppState();
+    }
+
+    function escapeText(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function defaultTodosFor(dateKey) {
+      if (dateKey !== todayKey) return [];
+      return [
+        { time: "09:00", title: "Morning review", note: "Decide the first finished receipt.", done: false },
+        { time: "10:30", title: "Deep work block", note: "Protect one focused output window.", done: false },
+        { time: "13:00", title: "Send update", note: "Leave a clear trail for the next person.", done: false },
+        { time: "15:30", title: "Archive loose ends", note: "Close, schedule, or delete each open loop.", done: false },
+        { time: "17:45", title: "Stamp the day", note: "Write what actually got finished.", done: false }
+      ];
+    }
+
+    function getDayRecord(dateKey) {
+      const ledger = loadLedger();
+      if (!ledger[dateKey]) {
+        ledger[dateKey] = {
+          approved: false,
+          todos: defaultTodosFor(dateKey)
+        };
+        saveLedger(ledger);
+      }
+      return ledger[dateKey];
+    }
+
+    function saveDayRecord(dateKey, record) {
+      const ledger = loadLedger();
+      ledger[dateKey] = record;
+      saveLedger(ledger);
+    }
+
+    function describeSelectedDay(dateKey) {
+      const selected = new Date(`${dateKey}T00:00:00`);
+      const todayDate = new Date(`${todayKey}T00:00:00`);
+      const diff = Math.round((selected - todayDate) / 86400000);
+      if (diff === 0) return "Today";
+      if (diff === 1) return "Tomorrow";
+      if (diff === -1) return "Yesterday";
+      return diff > 0 ? `In ${diff} days` : `${Math.abs(diff)} days ago`;
+    }
+
+    function updateScheduledTime(todos) {
+      if (!todos.length) {
+        scheduledTime.textContent = "--:--";
+        return;
+      }
+      const times = todos.map((todo) => todo.time).sort();
+      scheduledTime.textContent = `${times[0]}-${times[times.length - 1]}`;
+    }
+
+    function renderTodos(shouldPrint = false) {
+      const dateKey = toDateKey(selectedDate);
+      const record = getDayRecord(dateKey);
+      receiptApproved = record.approved;
+      dailyReceipt.querySelector(".random-approval")?.remove();
+      today.textContent = formatReceiptDate(selectedDate);
+      dayLabel.textContent = `${describeSelectedDay(dateKey)} / ${dateKey}`;
+      receiptStamp.textContent = receiptApproved ? "APPROVED" : "PENDING";
+      document.querySelector("#stamp-receipt").textContent = receiptApproved ? "Recorded" : "Record";
+      todoAddForm.hidden = dateKey < todayKey;
+
+      todoList.innerHTML = "";
+      record.todos.forEach((todo, index) => {
+        const row = document.createElement("div");
+        row.className = `todo-item${todo.done ? " done" : ""}`;
+        row.style.setProperty("--print-index", index);
+        row.innerHTML = `
+          <time class="todo-time" datetime="${escapeText(todo.time)}">${escapeText(todo.time)}</time>
+          <div class="todo-copy">
+            <strong>${escapeText(todo.title)}</strong>
+            <span>${escapeText(todo.note || "Scheduled receipt line.")}</span>
+          </div>
+          <button class="todo-check" type="button" aria-label="Complete ${escapeText(todo.title)}" aria-pressed="${todo.done ? "true" : "false"}">✓</button>
+        `;
+        row.querySelector(".todo-check").addEventListener("click", () => {
+          todo.done = !todo.done;
+          saveDayRecord(dateKey, record);
+          renderTodos(false);
+        });
+        todoList.appendChild(row);
+      });
+
+      if (!record.todos.length) {
+        todoList.innerHTML = `
+          <div class="todo-item">
+            <time class="todo-time" datetime="--:--">--:--</time>
+            <div class="todo-copy">
+              <strong>No task filed</strong>
+              <span>Add a line for this date.</span>
+            </div>
+            <button class="todo-check" type="button" aria-label="No task">+</button>
+          </div>
+        `;
+      }
+
+      todoItems = [...todoList.querySelectorAll(".todo-item")];
+      updateTodoStatus();
+      updateScheduledTime(record.todos);
+
+      dailyReceipt.classList.remove("printing");
+      if (shouldPrint && dateKey === todayKey) {
+        requestAnimationFrame(() => dailyReceipt.classList.add("printing"));
+      }
+    }
+
+    function updateTodoStatus() {
+      const activeRows = todoItems.filter((item) => !item.querySelector('[aria-label="No task"]'));
+      const done = activeRows.filter((item) => item.classList.contains("done")).length;
+      todoStatus.textContent = `${done}/${activeRows.length} Done`;
+      if (!receiptApproved) {
+        receiptStamp.textContent = "PENDING";
+      }
+    }
+
+    function shiftDay(amount) {
+      selectedDate.setDate(selectedDate.getDate() + amount);
+      const dateKey = toDateKey(selectedDate);
+      renderTodos(dateKey === todayKey);
+      showToast(amount > 0 ? "Next receipt loaded." : "Previous receipt loaded.");
+    }
+
+    function placeRandomApprovalStamp() {
+      dailyReceipt.querySelector(".random-approval")?.remove();
+
+      const stamp = document.createElement("span");
+      const x = 18 + Math.random() * 64;
+      const y = 18 + Math.random() * 64;
+      const rotation = -18 + Math.random() * 36;
+
+      stamp.className = "random-approval";
+      stamp.textContent = "APPROVED";
+      stamp.style.left = `${x}%`;
+      stamp.style.top = `${y}%`;
+      stamp.style.setProperty("--stamp-rotation", `${rotation}deg`);
+      stamp.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+      dailyReceipt.appendChild(stamp);
+    }
+
+    document.querySelector("#stamp-receipt").addEventListener("click", (event) => {
+      const dateKey = toDateKey(selectedDate);
+      const record = getDayRecord(dateKey);
+      record.approved = true;
+      saveDayRecord(dateKey, record);
+      receiptApproved = true;
+      updateTodoStatus();
+      receiptStamp.textContent = "APPROVED";
+      placeRandomApprovalStamp();
+      event.currentTarget.textContent = "Recorded";
+      showToast("Receipt approved at random and recorded.");
+    });
+
+    todoAddForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = todoTitleInput.value.trim();
+      const detail = todoDetailInput.value.trim();
+      if (!title) return;
+      const dateKey = toDateKey(selectedDate);
+      const record = getDayRecord(dateKey);
+      record.todos.push({
+        time: todoTimeInput.value || "09:00",
+        title,
+        note: detail || "No detail filed.",
+        done: false
+      });
+      record.todos.sort((a, b) => a.time.localeCompare(b.time));
+      saveDayRecord(dateKey, record);
+      todoTitleInput.value = "";
+      todoDetailInput.value = "";
+      renderTodos(false);
+      showToast("Todo added to this receipt.");
+    });
+
+    document.querySelector("#next-day").addEventListener("click", () => shiftDay(1));
+    document.querySelector("#prev-day").addEventListener("click", () => shiftDay(-1));
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    dailyReceipt.addEventListener("touchstart", (event) => {
+      touchStartX = event.changedTouches[0].clientX;
+      touchStartY = event.changedTouches[0].clientY;
+    }, { passive: true });
+
+    dailyReceipt.addEventListener("touchend", (event) => {
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
+      shiftDay(dx > 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.querySelector("#sign-out").addEventListener("click", (event) => {
+      event.currentTarget.textContent = "Signed";
+      authToken = "";
+      localStorage.removeItem(authStorageKey);
+      showToast("Session termination initialized.");
+      window.setTimeout(() => showView("login"), 500);
+    });
+
+    securityToggle.addEventListener("click", () => {
+      passcodeForm.classList.toggle("open");
+    });
+
+    passcodeForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!canSync) {
+        showToast("Start the server to change passcode.");
+        return;
+      }
+
+      const currentPasscode = currentPasscodeInput.value;
+      const nextPasscode = nextPasscodeInput.value;
+      const confirmPasscode = confirmPasscodeInput.value;
+
+      if (nextPasscode.length < 6) {
+        showToast("Use at least 6 characters.");
+        return;
+      }
+
+      if (nextPasscode !== confirmPasscode) {
+        showToast("New passcodes do not match.");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/passcode", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ currentPasscode, nextPasscode })
+        });
+
+        if (!response.ok) throw new Error("Change failed");
+
+        currentPasscodeInput.value = "";
+        nextPasscodeInput.value = "";
+        confirmPasscodeInput.value = "";
+        authToken = "";
+        localStorage.removeItem(authStorageKey);
+        showToast("Passcode changed. Sign in again.");
+        window.setTimeout(() => showView("login"), 900);
+      } catch (_error) {
+        showToast("Passcode change failed.");
+      }
+    });
+
+    document.addEventListener("mousemove", (event) => {
+      if (!paper || !paper.closest(".screen").classList.contains("active")) return;
+      const x = (window.innerWidth / 2 - event.clientX) / 70;
+      const y = (window.innerHeight / 2 - event.clientY) / 80;
+      paper.style.transform = `rotateY(${x}deg) rotateX(${-y}deg)`;
+    });
+
+    document.addEventListener("mouseleave", () => {
+      if (paper) paper.style.transform = "";
+    });
+
+    async function boot() {
+      await loadAppState();
+      setupLedgerEditing();
+      setupProfileEditing();
+      renderTodos(true);
+    }
+
+    boot();
+  </script>
+</body>
+</html>
