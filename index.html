@@ -638,6 +638,159 @@
       opacity: 0.72;
     }
 
+    .spindle-stage {
+      position: relative;
+      min-height: 230px;
+      margin: 34px 0 4px;
+      padding: 22px 18px 24px;
+      border-top: 2px dotted var(--muted);
+      border-bottom: 2px dotted var(--muted);
+      perspective: 800px;
+    }
+
+    .spindle-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .spindle-base {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      width: min(300px, 72%);
+      height: 26px;
+      border: 3px solid var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(43, 38, 34, 0.18)),
+        repeating-linear-gradient(90deg, rgba(43, 38, 34, 0.18) 0 1px, transparent 1px 8px);
+      box-shadow: 0 14px 0 rgba(43, 38, 34, 0.12);
+      transform: translateX(-50%) skewX(-12deg);
+    }
+
+    .spindle-needle {
+      position: absolute;
+      left: 50%;
+      bottom: 38px;
+      width: 8px;
+      height: 152px;
+      border: 2px solid var(--ink);
+      background: linear-gradient(90deg, #f8f5ee, #76706a 45%, #f8f5ee);
+      box-shadow: 8px 8px 0 rgba(43, 38, 34, 0.08);
+      transform: translateX(-50%) rotateX(18deg);
+      transform-origin: bottom center;
+    }
+
+    .spindle-needle::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -12px;
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: #f8f5ee;
+      transform: translateX(-50%);
+    }
+
+    .spindle-stack {
+      position: relative;
+      z-index: 2;
+      height: 156px;
+      transform-style: preserve-3d;
+    }
+
+    .spindle-receipt {
+      position: absolute;
+      left: 50%;
+      bottom: var(--stack-bottom);
+      width: min(220px, 66vw);
+      min-height: 76px;
+      padding: 10px 14px;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, transparent 0 49%, rgba(43, 38, 34, 0.45) 49% 51%, transparent 51%),
+        radial-gradient(circle at 1px 1px, rgba(43, 38, 34, 0.06) 1px, transparent 1.5px),
+        var(--paper);
+      background-size: auto, 6px 6px, auto;
+      border: 1px solid rgba(43, 38, 34, 0.45);
+      box-shadow: 0 10px 18px rgba(43, 38, 34, 0.14);
+      transform:
+        translateX(-50%)
+        translateX(var(--stack-x))
+        rotate(var(--stack-rotation))
+        rotateX(12deg);
+      transform-origin: 50% 58%;
+      animation: receipt-spike 520ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both, receipt-sway 4.8s ease-in-out infinite;
+      animation-delay: 0ms, var(--stack-delay);
+    }
+
+    .spindle-receipt strong,
+    .spindle-receipt span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spindle-receipt strong {
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+
+    .spindle-receipt span {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .spindle-receipt em {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--approved);
+      border: 2px solid var(--approved);
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 700;
+      transform: rotate(-9deg);
+    }
+
+    @keyframes receipt-spike {
+      from {
+        opacity: 0;
+        transform:
+          translateX(-50%)
+          translateX(var(--stack-x))
+          translateY(-84px)
+          rotate(var(--stack-entry-rotation))
+          rotateX(48deg);
+      }
+      to {
+        opacity: 1;
+        transform:
+          translateX(-50%)
+          translateX(var(--stack-x))
+          rotate(var(--stack-rotation))
+          rotateX(12deg);
+      }
+    }
+
+    @keyframes receipt-sway {
+      0%, 100% {
+        margin-left: 0;
+      }
+      50% {
+        margin-left: 3px;
+      }
+    }
+
     .profile-row {
       display: grid;
       grid-template-columns: 132px 1fr;
@@ -1023,6 +1176,16 @@
             <button class="stamp" type="button" id="stamp-receipt">Record</button>
           </div>
           <div class="barcode" aria-hidden="true"></div>
+
+          <div class="spindle-stage" aria-label="Approved receipt spindle">
+            <div class="spindle-label">
+              <span>Receipt Spindle</span>
+              <span id="spindle-count">0 Filed</span>
+            </div>
+            <div class="spindle-stack" id="spindle-stack"></div>
+            <div class="spindle-needle" aria-hidden="true"></div>
+            <div class="spindle-base" aria-hidden="true"></div>
+          </div>
         </article>
       </section>
 
@@ -1123,6 +1286,8 @@
     const currentPasscodeInput = document.querySelector("#current-passcode");
     const nextPasscodeInput = document.querySelector("#next-passcode");
     const confirmPasscodeInput = document.querySelector("#confirm-passcode");
+    const spindleStack = document.querySelector("#spindle-stack");
+    const spindleCount = document.querySelector("#spindle-count");
     const storageKey = "to-done-daily-ledger-v1";
     const ledgerStorageKey = "to-done-ledger-archive-v1";
     const profileStorageKey = "to-done-profile-v1";
@@ -1434,6 +1599,39 @@
       scheduledTime.textContent = `${times[0]}-${times[times.length - 1]}`;
     }
 
+    function renderSpindle() {
+      const ledger = loadLedger();
+      const filed = Object.entries(ledger)
+        .filter(([, record]) => record.approved)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .slice(-9);
+
+      spindleCount.textContent = `${filed.length} Filed`;
+      spindleStack.innerHTML = "";
+
+      filed.forEach(([dateKey, record], index) => {
+        const done = (record.todos || []).filter((todo) => todo.done).length;
+        const total = (record.todos || []).length;
+        const seed = [...dateKey].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+        const rotation = ((seed % 23) - 11) * 0.8;
+        const x = ((seed % 7) - 3) * 4;
+        const receipt = document.createElement("div");
+        receipt.className = "spindle-receipt";
+        receipt.style.setProperty("--stack-index", index);
+        receipt.style.setProperty("--stack-bottom", `${18 + index * 9}px`);
+        receipt.style.setProperty("--stack-delay", `${index * -420}ms`);
+        receipt.style.setProperty("--stack-rotation", `${rotation}deg`);
+        receipt.style.setProperty("--stack-entry-rotation", `${rotation - 14}deg`);
+        receipt.style.setProperty("--stack-x", `${x}px`);
+        receipt.innerHTML = `
+          <strong>${escapeText(dateKey)}</strong>
+          <span>${done}/${total} items committed to record</span>
+          <em>APPROVED</em>
+        `;
+        spindleStack.appendChild(receipt);
+      });
+    }
+
     function renderTodos(shouldPrint = false) {
       const dateKey = toDateKey(selectedDate);
       const record = getDayRecord(dateKey);
@@ -1482,6 +1680,7 @@
       todoItems = [...todoList.querySelectorAll(".todo-item")];
       updateTodoStatus();
       updateScheduledTime(record.todos);
+      renderSpindle();
 
       dailyReceipt.classList.remove("printing");
       if (shouldPrint && dateKey === todayKey) {
@@ -1531,6 +1730,7 @@
       updateTodoStatus();
       receiptStamp.textContent = "APPROVED";
       placeRandomApprovalStamp();
+      renderSpindle();
       event.currentTarget.textContent = "Recorded";
       showToast("Receipt approved at random and recorded.");
     });
